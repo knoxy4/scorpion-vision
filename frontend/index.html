@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCORPION VISION v2.0 // VOIGHT-KAMPFF CV ENGINE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-orb">👁️</div>
+        <div>
+          <h1>SCORPION VISION <span class="slash">//</span> VOIGHT-KAMPFF <span class="ver">v2.0</span></h1>
+          <div class="subtitle">POS+CHROM DUAL rPPG · 7-EXPRESSION FACS · VK EYE-CAM · POLYGRAPH STRIP · EULERIAN SPLIT</div>
+        </div>
+      </div>
+
+      <div class="mode-pills" id="modePills">
+        <button class="pill active" data-mode="voight">1 · Voight-Kampff</button>
+        <button class="pill" data-mode="eulerian">2 · Eulerian Split</button>
+        <button class="pill" data-mode="pose">3 · Kinesic Pose</button>
+        <button class="pill" data-mode="terminator">4 · Terminator HUD</button>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnWebcam" class="btn-primary">▶ Start Webcam</button>
+        <label class="file-btn">
+          🎞️ Load Video
+          <input id="videoFileInput" type="file" accept="video/*" hidden />
+        </label>
+        <button id="btnMic">🎙️ Mic: OFF</button>
+        <button id="btnSfx">🔇 SFX</button>
+        <button id="btnCalibrate" class="btn-amber" disabled>◎ 15s Baseline</button>
+      </div>
+    </header>
+
+    <div class="notice-bar">
+      <span><strong>REAL TELEMETRY:</strong> Dual-algorithm POS+CHROM rPPG heart rate &amp; respiration, 7 Paul Ekman FACS expressions, Duchenne vs. Masked smile detection &amp; calibrated stress deltas. <em>Hotkeys: [1-4] Mode · [C] Baseline · [M] Mic · [Q] Question.</em></span>
+      <div class="badge-group">
+        <span id="gpuBadge" class="status-dot gpu">GPU: DETECTING...</span>
+        <span id="wsBadge" class="status-dot offline">WS OFFLINE</span>
+      </div>
+    </div>
+
+    <main class="grid-main">
+      <!-- LEFT / CENTER: LIVE TACTICAL VIDEO VIEWPORT + POLYGRAPH + CARDIAC SPECTRUM -->
+      <section class="viewport-col">
+        <div class="viewport-card">
+          <div class="viewport-header">
+            <div class="vh-left">
+              <span id="sourceLabel" class="tag">IDLE — START WEBCAM OR LOAD VIDEO</span>
+              <span id="fpsBadge" class="tag mono">0 FPS</span>
+              <span id="poseAnglesBadge" class="tag cyan mono">YAW 0° · PIT 0° · ROL 0°</span>
+            </div>
+            <div class="vh-right">
+              <label class="toggle-inline"><input id="chkMesh" type="checkbox" checked /> Mesh</label>
+              <label class="toggle-inline"><input id="chkRoi" type="checkbox" checked /> rPPG ROI</label>
+              <label class="toggle-inline"><input id="chkGaze" type="checkbox" checked /> Gaze</label>
+              <label class="toggle-inline"><input id="chkEyeCam" type="checkbox" checked /> VK Eye-Cam</label>
+            </div>
+          </div>
+
+          <div class="stage-wrap" id="stageWrap">
+            <video id="srcVideo" autoplay playsinline muted></video>
+            <canvas id="hudCanvas"></canvas>
+            <img id="eulerianImg" alt="Live Eulerian magnified split-screen stream" hidden />
+
+            <!-- ICONIC BLADE RUNNER ZOOMED EYE / IRIS MONITOR PIP -->
+            <div id="eyeCamPip" class="eye-cam-pip" hidden>
+              <div class="pip-head"><span>VK EYE-CAM // IRIS LOCK</span><span id="eyeSmileTag">NEUTRAL</span></div>
+              <canvas id="eyeCamCanvas" width="220" height="84"></canvas>
+            </div>
+
+            <!-- FLOATING MICRO-EXPRESSION FLASH BANNER -->
+            <div id="flashBanner" class="flash-banner" hidden>⚡ MICRO-FLASH DETECTED</div>
+
+            <!-- NON-OBSTRUCTIVE BOTTOM BASELINE PROGRESS PILL -->
+            <div id="calibOverlay" class="calib-overlay" hidden>
+              <div class="calib-box">
+                <div class="calib-row">
+                  <span class="calib-title">CALIBRATING BASELINE (ASK 2 NEUTRAL CONTROL Qs)</span>
+                  <span id="calibPct" class="mono">0%</span>
+                </div>
+                <div class="calib-track"><div id="calibFill" class="calib-fill"></div></div>
+              </div>
+            </div>
+
+            <div id="idleOverlay" class="idle-overlay">
+              <div class="idle-ring"></div>
+              <p>Click <strong>▶ Start Webcam</strong> or drop any <strong>MP4 / WebM</strong> video clip here</p>
+              <small>478-Landmark GPU + POS/CHROM Dual rPPG + 7-Emotion FACS + RTX Eulerian Engine</small>
+            </div>
+          </div>
+
+          <!-- EULERIAN LIVE SPLIT-SCREEN CONTROLS -->
+          <div id="eulerianControls" class="sub-strip" hidden>
+            <select id="liveEulerianMode">
+              <option value="pulse_color">Pulse Color (Blood Flow)</option>
+              <option value="motion_amp">Micro-Motion (Vibrations)</option>
+            </select>
+            <span class="mono">GAIN: <strong id="alphaVal">30x</strong></span>
+            <input id="alphaSlider" type="range" min="8" max="75" value="30" />
+            <span class="mono">SPLIT: <strong id="splitVal">50%</strong></span>
+            <input id="splitSlider" type="range" min="0" max="90" value="50" />
+            <button id="btnEulerianReset" class="btn-mini">Reset IIR</button>
+          </div>
+        </div>
+
+        <!-- LIVE 4-CHANNEL ROLLING POLYGRAPH STRIP CHART -->
+        <div class="card poly-card">
+          <div class="wave-head">
+            <span>📈 LIVE 4-CHANNEL POLYGRAPH STRIP CHART (QUESTION-STAMPED)</span>
+            <div class="poly-legend mono">
+              <span style="color:#22d3ee">■ BPM</span>
+              <span style="color:#ff8c1a">■ STRESS</span>
+              <span style="color:#e879f9">■ FACS TENSION</span>
+              <span style="color:#10b981">■ VOICE</span>
+            </div>
+          </div>
+          <canvas id="polyCanvas" width="840" height="118"></canvas>
+        </div>
+
+        <!-- DUAL CARDIAC MONITORS: PPG WAVEFORM + LIVE FFT FREQUENCY SPECTRUM -->
+        <div class="cardiac-split">
+          <div class="card wave-panel">
+            <div class="wave-head">
+              <span>❤️ POS+CHROM rPPG PULSE WAVE</span>
+              <span id="rppgStatus" class="mono muted">BUFFERING...</span>
+            </div>
+            <canvas id="waveCanvas" width="460" height="92"></canvas>
+          </div>
+          <div class="card wave-panel">
+            <div class="wave-head">
+              <span>📡 CARDIAC FFT SPECTRUM (45–165 BPM)</span>
+              <span id="dualLockBadge" class="mono muted">SYNCING</span>
+            </div>
+            <canvas id="specCanvas" width="340" height="92"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: STRESS GAUGE, 7-EMOTION FACS, GAZE RADAR & INTERROGATION LOG -->
+      <aside class="telemetry-col">
+        <!-- COMPOSITE VOIGHT-KAMPFF STRESS INDEX -->
+        <div class="card stress-card">
+          <div class="card-head">
+            <h2>VOIGHT-KAMPFF DELTA</h2>
+            <span id="bandLabel" class="band-pill nominal">BASELINE NOMINAL</span>
+          </div>
+          <div class="stress-hero">
+            <div id="stressScore" class="stress-num">0.0</div>
+            <div class="stress-kpis">
+              <div><span class="k-lbl">HEART RATE</span><strong id="kpiBpm">-- BPM</strong></div>
+              <div><span class="k-lbl">BREATHING</span><strong id="kpiBreath">-- /m</strong></div>
+              <div><span class="k-lbl">HRV RMSSD</span><strong id="kpiHrv">-- ms</strong></div>
+              <div><span class="k-lbl">BLINK / QUAL</span><strong id="kpiBlink">0/m · 0%</strong></div>
+            </div>
+          </div>
+          <div class="subscore-bars" id="subscoreBars"></div>
+          <div class="trigger-list" id="triggerList">
+            <span class="muted mono">Awaiting biometric lock...</span>
+          </div>
+        </div>
+
+        <!-- REAL 7-EXPRESSION FACS + DUCHENNE SMILE + GAZE RADAR -->
+        <div class="card">
+          <div class="card-head">
+            <h2>🎭 7-EXPRESSION FACS &amp; GAZE</h2>
+            <span id="affectPrimary" class="affect-pill">NEUTRAL</span>
+          </div>
+          <div class="smile-banner mono" id="smileBanner">
+            <span>SMILE AUTHENTICITY:</span>
+            <strong id="smileTypeVal">NO SMILE ACTIVE</strong>
+          </div>
+          <div class="affect-gaze-split">
+            <div class="affect-bars" id="affectBars"></div>
+            <div class="gaze-box">
+              <canvas id="gazeCanvas" width="124" height="124"></canvas>
+              <div class="mono gaze-meta" id="gazeMeta">AVERSION 0%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MICRO-EXPRESSION FLASH SNAPSHOT STRIP -->
+        <div class="card">
+          <div class="card-head">
+            <h2>⚡ MICRO-EXPRESSION FLASH CATCHER</h2>
+            <span id="pitchBadge" class="mono muted">MIC OFF</span>
+          </div>
+          <div id="flashStrip" class="flash-strip">
+            <span class="muted mono">Sub-500ms facial flashes auto-capture here...</span>
+          </div>
+        </div>
+
+        <!-- INTERROGATION SESSION & QUESTION MARKER -->
+        <div class="card">
+          <div class="card-head">
+            <h2>INTERROGATION TIMELINE (SQLITE)</h2>
+            <button id="btnExportReport" class="btn-mini" disabled>📄 Export MD</button>
+          </div>
+          <div class="row-inline">
+            <input id="subjectInput" type="text" placeholder="Subject alias" value="Subject-01" />
+            <button id="btnNewSession" class="btn-mini">Start Log</button>
+          </div>
+          <div class="row-inline" style="margin-top:8px">
+            <input id="questionInput" type="text" placeholder="Type question & press Enter (stamps polygraph)..." />
+            <select id="questionKind">
+              <option value="TEST">TEST</option>
+              <option value="CONTROL">CTRL</option>
+            </select>
+            <button id="btnMarkQ" class="btn-mini">Stamp</button>
+          </div>
+          <div id="eventLog" class="event-log">
+            <div class="muted mono">Start a session to save SQLite markers &amp; stress spikes.</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM PANEL: MIT EULERIAN VIDEO MAGNIFICATION BATCH LAB -->
+    <section class="card eulerian-lab">
+      <div class="card-head">
+        <h2>🔬 MIT EULERIAN VIDEO MAGNIFICATION BATCH LAB (OPENCV + SCIPY)</h2>
+        <span id="eulerianJobStatus" class="mono muted">Upload a 3–10s clip to amplify invisible pulse color or micro-vibrations</span>
+      </div>
+      <div class="eulerian-form">
+        <label class="file-btn">
+          📂 Pick Video Clip
+          <input id="eulerianFile" type="file" accept="video/*" hidden />
+        </label>
+        <span id="eulerianFileName" class="mono muted">No file chosen</span>
+        <select id="eulerianMode">
+          <option value="pulse_color">Pulse Color (Gaussian Pyramid · Skin Blood Flow)</option>
+          <option value="motion_amp">Micro-Motion (Laplacian Pyramid · Invisible Vibrations)</option>
+        </select>
+        <label class="mono">Gain α: <input id="eulerianAlpha" type="number" min="5" max="90" value="35" style="width:60px" /></label>
+        <label class="mono">Band (Hz): <input id="eulerianLo" type="number" step="0.1" value="0.8" style="width:54px" />–<input id="eulerianHi" type="number" step="0.1" value="2.4" style="width:54px" /></label>
+        <button id="btnRunEulerian" class="btn-amber">⚡ Magnify Clip</button>
+      </div>
+      <div id="eulerianResult" class="eulerian-result" hidden>
+        <video id="eulerianOutVideo" controls loop playsinline></video>
+        <div id="eulerianMeta" class="mono"></div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
