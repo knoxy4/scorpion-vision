@@ -1,0 +1,18 @@
+[data-mode=vault]{color:#c6fa4c;border-color:#849c43}
+#oracle .vault{text-align:left;overflow-wrap:anywhere}
+#oracle .vault small,#oracle .vault em{color:#3d5b10}
+#oracle .vault p{margin:16px 0}
+#oracle .vault h3{font-size:32px}
+#oracle .vault .v-list{border-top:2px solid;margin:18px 0}
+#oracle .v-list button{display:grid;width:100%;grid-template-columns:35px 1fr 1.5fr;border:0;border-bottom:1px solid;margin:0;text-align:left;padding:16px 4px}
+#oracle .v-list button:hover,#oracle .vault [data-action=v-start],#oracle .vault [data-action=v-setup]{background:#ccf765}
+#oracle .v-list b{font-size:19px;letter-spacing:-.03em}
+#oracle .v-list span{font:14px/1.4 Arial}
+#oracle .vault label,.v-row{display:block;padding:10px 0;border-bottom:1px solid #aaa}
+#oracle .vault input:not([type=checkbox]),#oracle .vault textarea{display:block;width:100%;padding:9px;background:white;color:black;border:1px solid #555;font:16px monospace}
+#oracle .v-item{position:absolute;transform:translate(-50%,-50%);font:bold 3vmin monospace;max-width:21vw;overflow-wrap:anywhere;color:#d7ff84}
+#oracle .v-scene,#oracle .v-twin{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+#oracle .v-map{position:relative;width:100%;aspect-ratio:var(--screen);background:#111311;margin:8px 0 18px}
+#oracle .v-map img{width:100%;height:100%;object-fit:contain}
+#oracle .v-map i{position:absolute;transform:translate(-50%,-50%);width:11%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff,#f60 30%,transparent 70%)}
+@media(max-width:640px){#oracle .v-list button{grid-template-columns:30px 1fr}#oracle .v-list span{grid-column:2}}

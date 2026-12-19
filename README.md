@@ -38,7 +38,7 @@ Open [127.0.0.1:8765](http://127.0.0.1:8765). The browser downloads MediaPipe an
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8765
 ```
 
-## Five modes
+## Six modes
 
 | Key | Mode | What you can do |
 | --- | --- | --- |
@@ -47,11 +47,29 @@ Open [127.0.0.1:8765](http://127.0.0.1:8765). The browser downloads MediaPipe an
 | `3` | Kinesic Pose | Track 33 body landmarks, upper-body movement and wrist proximity to the face. |
 | `4` | Terminator HUD | Detect objects with EfficientDet-Lite0 and display class labels and confidence scores. |
 | `5` | ORACLE | Play three gaze experiments using eight objects or all 52 cards. Train a personal card model in the Learning Lab. |
+| `6` | THE VAULT | Explore memory, mental imagery, anticipation and movement, or design a custom choice study. |
 
 For modes 1–4, select **Start Webcam** or drop an MP4 or WebM file onto the viewport. In Voight-Kampff, use `C` for the 15-second baseline, `M` for the microphone and `Q` to mark a question. Sessions can be exported as Markdown.
 
 > **Measurement limits**
 > Pulse, breathing and variability readings are experimental estimates. Facial labels and stress scores use heuristics. They cannot establish a person's feelings, honesty or medical condition. ORACLE estimates choices from observable eye movements. It cannot read private thoughts.
+
+## THE VAULT
+
+Press **6**, calibrate your webcam and choose a study. Keep the window size and camera position fixed. Press **Esc** to leave. The experiments test hypotheses about visible behavior. Above-chance results can reflect deliberate signaling or predictable choices.
+
+| Study | What to try |
+| --- | --- |
+| Memory Projector | Study a local picture for eight seconds. Picture it on the blank screen. Compare viewing and recall heatmaps over 54 screen regions. Overlap measures gaze location only. |
+| Mental Geometry | Imagine a circle, triangle, square or star without deliberately tracing. Label each attempt. After all four shapes have examples, a nearest-neighbor model guesses before you label the next round. |
+| Rock Paper Scissors | Keep your hand out of frame until the prediction locks. Show your throw and confirm or correct the hand tracker. Random warm-ups continue until all three moves have labels. The hand model downloads on first use. |
+| Invisible Keyboard | Study the letter grid, then look at a remembered letter location after the grid disappears. Compose text one letter at a time. |
+| Digital Doppelgänger | Move slowly for 20 seconds. The orange face uses a 500 ms linear motion forecast. Compare its nose-position error with a stationary forecast. |
+| Experiment Creator | Save timed protocols with 2–16 text or symbol targets, adjustable viewing and recall durations, randomized or fixed layouts and up to 50 rounds. Optionally log blink counts, head yaw range and brow movement. Positive recall durations restrict scoring to blank-screen measurements. |
+
+**Results** reports scored predictions, approximate 95% Wilson intervals, uniform chance and a baseline that picks the most frequent past choice with random tie breaks. Warm-ups are excluded. Repeated trials are dependent and small samples can mislead. The browser stores up to 500 results, 30 protocols and 300 numeric examples per trained classifier under `scorpion.vault.v1`. Results include estimated keyboard characters. Export or clear them from Results. Selected picture files and camera frames are not saved.
+
+Run `node --test tests/vault.test.mjs` and `python tests/vault_browser.py` for model checks and a simulated-camera walkthrough. See [Tests](#tests) for prerequisites.
 
 ## ORACLE
 

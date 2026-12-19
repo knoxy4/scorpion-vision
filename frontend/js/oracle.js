@@ -1,3 +1,4 @@
+import { createVault } from './vault.js';
 import {
   zones, center, eyeVector, shuffle, calibrate, typical, evidence, predict, initialWeights, learn,
   deckSlots, anchors
@@ -100,7 +101,11 @@ export function createOracle(vision, source) {
     const s = stats[statKey()] ?? fresh();
     return `<p class="mono">${s.n} scored · ${s.skipped} skipped · Top 1 ${s.n ? percent(s.hits/s.n) : '—'} · Top 2 ${s.n ? percent(s.pairs/s.n) : '—'}</p>`;
   }
+  let inVault=false;
+  const vault=createVault({panel,phase,video,vision,ready:()=>Boolean(classify),
+    project:v=>classify.project(v),setup,run:()=>++token,valid:id=>id===token && dialog.open});
   function menu(message='') {
+    if (inVault) return vault.home(message);
     locked = null;
     panel(`<div class="o-console">
       <div class="o-print">
@@ -214,7 +219,7 @@ export function createOracle(vision, source) {
           if (sample && video.readyState >= 2 && lastFrame !== video.currentTime) {
             lastFrame = video.currentTime;
             const a = vision.analyzeFrame(video, now, 'oracle');
-            sample(elapsed, eyeVector(a,video.videoWidth,video.videoHeight));
+            sample(elapsed, eyeVector(a,video.videoWidth,video.videoHeight),a);
           }
         } catch (error) { reject(error); return; }
         requestAnimationFrame(tick);
@@ -386,6 +391,7 @@ export function createOracle(vision, source) {
   main.onclick = async e => {
     const action = e.target.closest('button')?.dataset.action;
     if (!action) return;
+    if (inVault && !['calibrate','menu'].includes(action)) return vault.click(action);
     if (locked) {
       if (action==='other') {
         main.querySelector('.o-options').hidden = false;
@@ -443,6 +449,7 @@ export function createOracle(vision, source) {
   exit.onclick = () => dialog.close();
   dialog.onclose = () => {
     token++;
+    vault.cleanup();
     if (locked) { record().skipped++; save(); locked=null; }
     if (owned) video.srcObject?.getTracks().forEach(t=>t.stop());
     video.srcObject = null;
@@ -452,6 +459,12 @@ export function createOracle(vision, source) {
   };
   return {
     get open() { return dialog.open; },
-    show() { dialog.showModal(); menu(); }
+    show(mode) {
+      inVault=mode==='vault';
+      if(inVault) deck=true;
+      returnToLab=false;
+      dialog.setAttribute('aria-label',inVault?'The Vault':'ORACLE');
+      dialog.showModal(); menu();
+    }
   };
 }

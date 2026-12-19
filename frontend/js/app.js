@@ -434,9 +434,9 @@ function renderTelemetryUi(st) {
 
 // === MODE SWITCHER & CONTROLS ===
 async function switchMode(mode) {
-  if (mode === 'oracle') {
+  if (mode === 'oracle' || mode === 'vault') {
     if (audio.active) await toggleMic();
-    oracle.show();
+    oracle.show(mode);
     return;
   }
   document.querySelectorAll('#modePills .pill').forEach((p) => p.classList.toggle('active', p.dataset.mode === mode));
@@ -574,6 +574,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '2') switchMode('eulerian');
   else if (e.key === '3') switchMode('pose');
   else if (e.key === '4') switchMode('terminator');
+  else if (e.key === '6') switchMode('vault');
   else if (e.key === '5') switchMode('oracle');
   else if (e.key.toLowerCase() === 'c') triggerCalibrate();
   else if (e.key.toLowerCase() === 'm') toggleMic();
