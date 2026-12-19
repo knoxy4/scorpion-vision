@@ -1,5 +1,6 @@
 import {
-  zones, center, eyeVector, shuffle, calibrate, typical, evidence, predict, initialWeights, learn
+  zones, center, eyeVector, shuffle, calibrate, typical, evidence, predict, initialWeights, learn,
+  deckSlots, anchors
 } from './oracle_model.js';
 
 const objects = [
@@ -17,6 +18,21 @@ const modes = {
   shuffle: ['Shuffle','Keep the same choice across three layouts. Objects move between passes.'],
   ghost: ['Ghost Grid','Choose an object in 6 seconds. Return to the center dot, then picture your object on the blank screen for 5 seconds. Only recall counts.']
 };
+const cardDescriptions = {
+  natural: 'Pick one of 52 cards. Browse the full deck for 12 seconds.',
+  shuffle: 'Find the same card in three full deals. Every card moves between deals.',
+  ghost: 'Memorize a card in 12 seconds. Look back at the dot, then picture your card on the blank screen for 5 seconds.'
+};
+const cards = ['♠','♥','♣','♦'].flatMap((suit,s) =>
+  ['A','2','3','4','5','6','7','8','9','10','J','Q','K'].map((rank,i) => {
+    const name = ({A:'Ace',J:'Jack',Q:'Queen',K:'King'})[rank] || rank;
+    const title = name+' of '+['Spades','Hearts','Clubs','Diamonds'][s];
+    const corner = `<b>${rank}<br>${suit}</b>`;
+    return {title, short:rank+suit, red:s%2,
+      face:`<span class="o-card" data-red="${s%2}" role="img" aria-label="${title}">
+        ${corner}<strong>${rank}</strong><i>${suit}</i>${corner}</span>`};
+  }));
+const cardPoint = ([x,y]) => `left:${(x+.5)*100/9}%;top:${(y+.5)*100/6}%`;
 const key = 'scorpion.oracle.v1';
 const fresh = () => ({n:0, hits:0, pairs:0, skipped:0, weights:initialWeights()});
 const percent = n => Math.round(n*100) + '%';
@@ -27,8 +43,9 @@ const point = z => {
   return `left:${[16,50,84][cell%3]}%;top:${[19,50,81][Math.floor(cell/3)]}%`;
 };
 const dot = z => `<span class="o-dot" style="${point(z)}"></span>`;
-const board = order => order.map((id,z) =>
-  `<div class="o-tile" style="${point(z)}">${label(id)}</div>`).join('');
+const board = order => order.map((id,z) => order.length===52
+  ? `<div class="o-dealt" style="${cardPoint(deckSlots[z])}">${cards[id].face}</div>`
+  : `<div class="o-tile" style="${point(z)}">${label(id)}</div>`).join('');
 const heading = (tag,title) => `<small>ORACLE &nbsp; // &nbsp; ${tag}</small><h2>${title}</h2>`;
 const button = (id,name) => `<button data-action="${id}">${name}</button>`;
 
@@ -56,9 +73,11 @@ export function createOracle(vision, source) {
   const video = dialog.querySelector('video');
   const exit = dialog.querySelector('.o-exit');
   let mode = 'natural', classify, validation, owned, token = 0, locked;
+  let deck = false;
   let stats = {}, persistent = true;
   try { stats = JSON.parse(localStorage.getItem(key)) || {}; } catch { persistent = false; }
-  const record = () => stats[mode] ??= fresh();
+  const statKey = () => deck ? 'deck-'+mode : mode;
+  const record = () => stats[statKey()] ??= fresh();
   function save() {
     try { localStorage.setItem(key, JSON.stringify(stats)); } catch { persistent = false; }
   }
@@ -71,7 +90,7 @@ export function createOracle(vision, source) {
     main.innerHTML = `<div class="o-panel">${html}</div>`;
   }
   function summary() {
-    const s = record();
+    const s = stats[statKey()] ?? fresh();
     return `<p class="mono">${s.n} scored · ${s.skipped} skipped · Top 1 ${s.n ? percent(s.hits/s.n) : '—'} · Top 2 ${s.n ? percent(s.pairs/s.n) : '—'}</p>`;
   }
   function menu(message='') {
@@ -80,21 +99,24 @@ export function createOracle(vision, source) {
       <div class="o-print">
         <small>SCORPION VISION &nbsp; / &nbsp; 05</small>
         <h2>ORACLE</h2>${iris}
-        <div class="o-caption">OCULAR STUDIES &nbsp; / &nbsp; 8 OBJECTS</div>
+        <div class="o-caption">OCULAR STUDIES &nbsp; / &nbsp; ${deck?'52 CARDS':'8 OBJECTS'}</div>
       </div>
       <div class="o-controls">
-        <small>Choose an experiment</small>
+        <div class="o-set">
+          <button data-action="objects" aria-pressed="${!deck}">8 objects</button>
+          <button data-action="deck" aria-pressed="${deck}">52 cards &nbsp; ♠ ♥ ♣ ♦</button>
+        </div>
         <div class="o-modes">${Object.entries(modes).map(([id,[name,desc]],i) =>
           `<button data-action="${id}" aria-pressed="${id===mode}">
-          <em>0${i+1}</em><b>${name}</b><span>${desc}</span></button>`).join('')}</div>
+          <em>0${i+1}</em><b>${name}</b><span>${deck?cardDescriptions[id]:desc}</span></button>`).join('')}</div>
         <p role="status"></p>
-        ${classify ? `<p>Gaze check · ${validation}/8 targets. Keep the same posture.</p>` : ''}
+        ${classify ? `<p>Gaze check · ${validation}/8 ${deck?'within one card':'targets'}. Keep the same posture.</p>` : ''}
         <div class="o-actions">
           ${button(classify ? 'start' : 'setup', classify ? 'Start '+modes[mode][0] : 'Set up webcam')}
           ${classify ? button('setup','Recalibrate') : ''}
         </div>
         ${summary()}
-        <footer>Chance · 12.5% &nbsp; / &nbsp; ${persistent ? 'Scores and weights saved locally' : 'Session only'}
+        <footer>Chance · ${deck?'1.92%':'12.5%'} &nbsp; / &nbsp; ${persistent ? 'Scores and weights saved locally' : 'Session only'}
         ${button('reset','Reset')}</footer>
       </div>
     </div>`);
@@ -123,7 +145,7 @@ export function createOracle(vision, source) {
       await video.play();
       if (run !== token) return;
       panel(heading('SETUP','Follow the orange dot') +
-        `<div class="o-preview"></div><p>Face the light and center both eyes. Keep your head steady while you look at each dot. Nine training points, then eight checks. Esc exits.</p>` +
+        `<div class="o-preview"></div><p>Face the light and center both eyes. Keep your head steady while you look at each dot. ${deck?'Fifteen':'Nine'} training points, then eight checks. Esc exits.</p>` +
         button('calibrate','Begin calibration') + button('menu','Back'));
       main.querySelector('.o-preview').append(video);
       video.hidden = false;
@@ -164,16 +186,25 @@ export function createOracle(vision, source) {
 
   async function train(run) {
     const groups = [];
-    const targets = [center,...shuffle(),...shuffle()];
+    const training = deck ? shuffle(null,anchors.length) : [center,...shuffle()];
+    const checks = deck ? shuffle().map(i=>[10,13,16,20,31,35,38,41][i]) : shuffle();
+    const targets = [...training,...checks];
     let model, correct = 0;
     for (const [i,z] of targets.entries()) {
       const rows = [];
-      const html = dot(z) + `<small class="o-step">${i<9?'CALIBRATE':'CHECK'} · ${i+1} / 17</small>`;
+      const fitting = i<training.length;
+      const target = deck ? `<span class="o-dot" style="${cardPoint((fitting?anchors:deckSlots)[z])}"></span>` : dot(z);
+      const html = target + `<small class="o-step">${fitting?'CALIBRATE':'CHECK'} · ${i+1} / ${targets.length}</small>`;
       if (!await phase(run,html,1300,(t,v) => { if (t>=550 && v) rows.push(v); })) return;
       if (rows.length < 5) return menu('Eyes lost. Improve lighting, move closer and try again.');
-      if (i<9) groups[z] = rows;
-      if (i===8) model = calibrate(groups);
-      if (i>=9 && model(typical(rows))===z) correct++;
+      if (fitting) {
+        groups[z] = rows;
+        if (i===training.length-1) model = calibrate(groups,deck);
+      } else {
+        const guess = model(typical(rows));
+        if (guess===z || (deck && deckSlots[guess] &&
+            deckSlots[z].every((v,j)=>Math.abs(v-deckSlots[guess][j])<=1))) correct++;
+      }
     }
     if (correct < 5) return menu(`Gaze check ${correct}/8. Need 5. Hold your head still and recalibrate.`);
     validation = correct;
@@ -185,16 +216,17 @@ export function createOracle(vision, source) {
     const passes = [];
     let order;
     for (let i=0; i<(mode==='shuffle'?3:1); i++) {
-      order = shuffle(order);
+      order = shuffle(order,deck ? cards.length : zones.length);
+      const browse = deck ? 12000 : 6000;
       const ghost = mode==='ghost';
       if (!await phase(run,dot(center) + `<small class="o-step">${i?'KEEP YOUR CHOICE':'CHOOSE ONE'} · ${modes[mode][0]}</small>`,1200)) return;
       // No calls to the face tracker during memorization. Recenter and
       // flush temporal smoothing before the blank-screen measurement.
       if (ghost) {
-        if (!await phase(run,board(order),6000)) return;
+        if (!await phase(run,board(order),browse)) return;
         if (!await phase(run,dot(center),1400,()=>{})) return;
       }
-      const duration = ghost ? 5000 : i ? 4000 : 6000;
+      const duration = ghost ? 5000 : i ? (deck ? 9000 : 4000) : browse;
       const settle = 400;
       const frames = [], recent = [];
       if (!await phase(run,ghost ? '' : board(order),duration,(t,v) => {
@@ -222,11 +254,13 @@ export function createOracle(vision, source) {
   function showGuess() {
     const guess = locked.ranking[0];
     panel(heading(modes[mode][0],'ORACLE’s guess') +
-      `<div class="o-guess" role="status">${label(guess)}</div>
+      `<div class="o-guess" role="status">${deck ? cards[guess].face+cards[guess].title : label(guess)}</div>
        <p>${classify ? button('start','Play again') : ''}${button('menu','Experiments')}</p>
        <small>Optional feedback</small><br>
        ${button(guess,'Correct')}${button('other','I chose something else')}
-       <div class="o-options" hidden>${zones.filter(id=>id!==guess).map(id=>button(id,label(id))).join('')}</div>`);
+       <div class="o-options${deck?' o-corrections':''}" hidden>${deck
+         ? cards.map((c,id)=>id===guess ? '<span></span>' : button(id,`<span data-red="${c.red}">${c.short}</span>`)).join('')
+         : zones.filter(id=>id!==guess).map(id=>button(id,label(id))).join('')}</div>`);
   }
 
   function score(answer) {
@@ -239,11 +273,11 @@ export function createOracle(vision, source) {
     if (rank<=2) s.pairs++;
     s.weights = learn(s.weights,features,answer);
     save();
-    panel(heading(modes[mode][0],rank===1?'Direct hit':'Your choice ranked '+rank+' of 8') +
-      `<div class="o-guess">${label(ranking[0])}</div>
-      <p>You chose ${objects[answer][0]}. Bars show relative gaze evidence.</p>
-      <div class="o-bars">${ranking.map(id =>
-        `<div class="${id===answer?'picked':''}">${objects[id][0]}<i style="width:${percent(scores[id]/scores[ranking[0]])}"></i></div>`
+    panel(heading(modes[mode][0],rank===1?'Direct hit':'Your choice ranked '+rank+' of '+ranking.length) +
+      `<div class="o-guess">${deck ? cards[ranking[0]].title : label(ranking[0])}</div>
+      <p>You chose ${deck ? cards[answer].title : objects[answer][0]}. Bars show relative gaze evidence.</p>
+      <div class="o-bars">${ranking.slice(0,8).map(id =>
+        `<div class="${id===answer?'picked':''}">${deck ? cards[id].short : objects[id][0]}<i style="width:${percent(scores[id]/scores[ranking[0]])}"></i></div>`
       ).join('')}</div>` + summary() + (classify ? button('start','Play again') : '') + button('menu','Experiments'));
   }
 
@@ -255,18 +289,23 @@ export function createOracle(vision, source) {
         main.querySelector('.o-options').hidden = false;
         return;
       }
-      if (zones.includes(Number(action))) return score(Number(action));
+      if (locked.ranking.includes(Number(action))) return score(Number(action));
       if (action!=='start' && action!=='menu') return;
       locked = null;
       record().skipped++;
       save();
     }
-    if (action in modes) { mode=action; menu(); }
+    if (action==='deck' || action==='objects') {
+      if (deck !== (action==='deck')) classify=null;
+      deck = action==='deck';
+      menu();
+    }
+    else if (action in modes) { mode=action; menu(); }
     else if (action==='setup') await setup();
     else if (action==='menu') menu();
     else if (action==='reset') {
       if (confirm('Clear scores and learned weights for '+modes[mode][0]+'?')) {
-        stats[mode] = fresh(); save(); menu();
+        stats[statKey()] = fresh(); save(); menu();
       }
     } else if (action==='start' || action==='calibrate') {
       const run = ++token;

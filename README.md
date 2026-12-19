@@ -43,17 +43,19 @@
 
 ### 5. ORACLE · Webcam gaze experiments
 
-Press **5**, select an experiment and choose **Set up webcam**. Use a large window, even lighting and a steady head. Follow the dot through nine calibration points and eight separate checks. A score of at least 5/8 lets you proceed. This checks screen location only. It does not measure choice prediction accuracy.
+Press **5**, select **8 objects** or **52 cards**, select an experiment and choose **Set up webcam**. Use a large window, even lighting and a steady head. Follow the dot through nine calibration points for objects or fifteen for cards, then eight separate checks. At least 5/8 must land on the right object or within one grid step of the target card in each direction. Changing sets requires recalibration.
+
+**52 cards** shows the entire standard deck face up at once for 12 seconds. Shuffle deals two more full layouts for 9 seconds each. Ghost Grid scores only the blank recall period. Scores and tuning are separate for each set and experiment. The tighter spacing makes neighboring cards harder to distinguish. Random first guesses average 1.92% with cards and 12.5% with objects.
 
 * **Natural choice** — Browse eight objects for six seconds and privately choose one.
 * **Shuffle** — Keep the same choice through three arrangements. Every object moves between passes. ORACLE averages the evidence for each object across layouts.
 * **Ghost Grid** — Memorize a choice, look back at the center dot, then picture the object on the empty screen. Only blank-screen gaze after a 400 ms settling period counts. No gaze is sampled during memorization.
 
-ORACLE shows its guess immediately. Play again or optionally confirm or correct it. Only confirmed or corrected rounds update accuracy and tune the weights for total dwell time, longest dwell, visits and late attention. Bars show relative evidence. Random guesses average 12.5% for the first pick and 25% for the top two. Skips include rounds with weak signals or no feedback. ORACLE estimates choices from gaze.
+ORACLE shows its guess immediately. Play again or optionally confirm or correct it. Only confirmed or corrected rounds update accuracy and tune the weights for total dwell time, longest dwell, visits and late attention. Bars show relative evidence. Random top-two guesses average 3.85% for cards and 25% for objects. Skips include rounds with weak signals or no feedback. ORACLE estimates choices from gaze.
 
 Press **Esc** to exit. ORACLE turns off the app microphone and reuses an existing webcam or opens its own. Only a camera opened by ORACLE is released on exit. Gaze samples and calibration stay in memory. Totals and weights persist in this browser under `scorpion.oracle.v1`. Reset clears the selected experiment. The existing MediaPipe loader requires network access for model assets.
 
-Run `node --test tests/oracle.test.mjs` with Node 22.7+ for scoring tests. Run `python tests/oracle_browser.py` with Playwright and Chromium installed for a simulated-camera smoke test.
+Run `node --test tests/oracle.test.mjs` with Node 22.7+ for scoring tests. Run `python tests/oracle_browser.py` with Playwright and Chromium installed for a simulated-camera smoke test. Add `--deck` to test the full deck.
 
 ## 🧠 Signal Pipeline Architecture
 

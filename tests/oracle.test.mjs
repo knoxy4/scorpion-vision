@@ -1,9 +1,28 @@
 // node --test tests/oracle.test.mjs (Node 22.7+)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {zones,center,calibrate,shuffle,evidence,predict,initialWeights,learn,eyeVector} from '../frontend/js/oracle_model.js';
+import {zones,center,calibrate,shuffle,evidence,predict,initialWeights,learn,eyeVector,anchors,deckSlots} from '../frontend/js/oracle_model.js';
 
 const fake = (z,step=40) => Array.from({length:Math.floor(4000/step)+1},(_,i)=>[i*step,z]);
+
+test('deck calibration distinguishes 52 slots and excludes central fixation',()=>{
+  const gaze = ([x,y])=>[x/20,y/20,x/20,y/20,x/10,y/10,0,0];
+  const classify = calibrate(anchors.map(point=>[gaze(point)]),true);
+  assert.equal(deckSlots.length,52);
+  deckSlots.forEach((point,i)=>assert.equal(classify(gaze(point)),i));
+  assert.equal(classify(gaze([4,2.5])),52);
+  let deal = shuffle(null,52);
+  assert.equal(evidence(fake(52),deal,4000),null);
+  const passes = [];
+  for (let i=0; i<3; i++) {
+    const next = shuffle(deal);
+    assert.equal(new Set(next).size,52);
+    assert.ok(next.every((id,z)=>deal[z]!==id));
+    passes.push(evidence(fake(next.indexOf(51)),next,4000));
+    deal = next;
+  }
+  assert.equal(predict(passes,initialWeights()).ranking[0],51);
+});
 
 test('both irises and open eyes required',()=>{
   const a = {face:null};

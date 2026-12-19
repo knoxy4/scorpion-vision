@@ -88,6 +88,25 @@ body:has(#oracle[open]) { overflow: hidden; }
 #oracle .o-bars .picked { color: var(--red); }
 
 #oracle .o-guess { color: var(--red); }
+#oracle .o-set { display: flex; gap: 6px; }
+#oracle .o-set button { flex: 1; margin: 0; padding: 9px 2px; }
+#oracle .o-set [aria-pressed=true] { color: var(--paper); background: var(--ink); }
+#oracle .o-dealt { position: absolute; transform: translate(-50%,-50%); }
+#oracle .o-card {
+  display: grid; place-content: center; justify-items: center; position: relative;
+  width: 1em; height: 1.4em; background: #fffaf0; color: #161b22;
+  font-size: min(10vw,10.9vh); line-height: 1; letter-spacing: 0;
+  border-radius: .055em; box-shadow: 0 .025em .04em #0004, inset 0 0 0 1px #15171a30;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+#oracle [data-red="1"] { color: #bd192a; }
+#oracle .o-card b { position: absolute; top: 5%; left: 6%; font-size: .19em; text-align: center; }
+#oracle .o-card b:last-child { inset: auto 6% 5% auto; transform: rotate(180deg); }
+#oracle .o-card strong { font-size: .43em; }
+#oracle .o-card i { font-size: .53em; font-style: normal; }
+#oracle .o-guess .o-card { font-size: min(30vw,20vh); margin: 0 auto 10px; }
+#oracle .o-corrections { grid-template-columns: repeat(13,1fr); }
+#oracle .o-corrections button { font: bold 17px Georgia,serif; padding: 10px 0; margin: 2px; }
 @media(max-width:800px) {
   #oracle .o-console { display: block; }
   #oracle .o-print { display: grid; grid-template-columns: 1fr 26%; text-align: left; margin-bottom: 24px; }
@@ -95,4 +114,5 @@ body:has(#oracle[open]) { overflow: hidden; }
   #oracle .o-iris { grid-area: 1/2/4/3; }
   #oracle .o-caption { display: none; }
   #oracle .o-options { grid-template-columns: 1fr 1fr; }
+  #oracle .o-corrections { grid-template-columns: repeat(auto-fit,minmax(46px,1fr)); }
 }
