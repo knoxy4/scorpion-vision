@@ -12,9 +12,11 @@
 
 Scorpion Vision is a local computer vision lab by **KNX**. Use a webcam to explore gaze, facial movement and pulse estimates, or load a video to magnify subtle changes in motion and color.
 
-**Try ORACLE.** Pick a card from a full deck on screen. ORACLE watches your gaze, reveals its guess, then learns from your feedback. No dedicated eye tracker or wearable is required.
+**Press 6 to open [THE VAULT](#the-vault).** Explore five webcam experiments, from visual recall to predicting movement half a second ahead. Build a timed study with the Experiment Creator.
 
-[Quick start](#quick-start) · [ORACLE](#oracle) · [Learning Lab](#learning-lab) · [Data and privacy](#data-and-privacy) · [Tests](#tests)
+**Press 5 to try ORACLE.** Pick a card from a full deck on screen. ORACLE watches your gaze, reveals its guess, then learns from your feedback. No dedicated eye tracker or wearable is required.
+
+[Quick start](#quick-start) · [THE VAULT](#the-vault) · [ORACLE](#oracle) · [Learning Lab](#learning-lab) · [Data and privacy](#data-and-privacy) · [Tests](#tests)
 
 ![ORACLE showing all 52 playing cards face up with a gap for central fixation](docs/oracle-deck.png)
 
@@ -56,7 +58,9 @@ For modes 1–4, select **Start Webcam** or drop an MP4 or WebM file onto the vi
 
 ## THE VAULT
 
-Press **6**, calibrate your webcam and choose a study. Keep the window size and camera position fixed. Press **Esc** to leave. The experiments test hypotheses about visible behavior. Above-chance results can reflect deliberate signaling or predictable choices.
+Press **6**, select **Calibrate webcam** and follow 15 dots and eight checks. Keep the window size and camera position fixed. Press **Esc** to leave. The experiments test hypotheses about visible behavior. Above-chance results can reflect deliberate signaling or predictable choices.
+
+![The Vault menu with five webcam experiments and the Experiment Creator](docs/vault.png)
 
 | Study | What to try |
 | --- | --- |
@@ -69,7 +73,14 @@ Press **6**, calibrate your webcam and choose a study. Keep the window size and 
 
 **Results** reports scored predictions, approximate 95% Wilson intervals, uniform chance and a baseline that picks the most frequent past choice with random tie breaks. Warm-ups are excluded. Repeated trials are dependent and small samples can mislead. The browser stores up to 500 results, 30 protocols and 300 numeric examples per trained classifier under `scorpion.vault.v1`. Results include estimated keyboard characters. Export or clear them from Results. Selected picture files and camera frames are not saved.
 
-Run `node --test tests/vault.test.mjs` and `python tests/vault_browser.py` for model checks and a simulated-camera walkthrough. See [Tests](#tests) for prerequisites.
+### Try a custom recall study
+
+1. Open **Experiment Creator**. Enter a name and four targets such as `A♠, K♥, Q♣, J♦`.
+2. Set viewing to 6 seconds, recall to 5 seconds and rounds to 10. Leave **Randomize each layout** on. Select **Save protocol**, then **Begin**.
+3. Choose a card privately. Return to the dot, then picture your card on the blank screen. After the prediction, select the card you chose.
+4. Repeat under a different name with recall set to 0. This time the model uses gaze while the cards are visible. Compare both runs in **Results**. With four targets a uniform random guess has a 25% chance of success.
+
+Use distinct names for different protocols with the same number of targets. The results summary groups custom studies by name and target count.
 
 ## ORACLE
 
@@ -137,18 +148,20 @@ Use the same browser profile, hostname and port to keep using your training hist
 The scoring and learning tests require Node.js 22.7 or newer. Browser tests use Python Playwright, Chromium and simulated gaze. They do not need access to your physical webcam.
 
 ```powershell
-node --test tests/oracle.test.mjs tests/learning.test.mjs
+node --test tests/oracle.test.mjs tests/learning.test.mjs tests/vault.test.mjs
 python -m pip install playwright
 python -m playwright install chromium
 python tests/oracle_browser.py
 python tests/oracle_browser.py --deck
 python tests/oracle_browser.py --sweep
+python tests/vault_browser.py
 ```
 
 The default browser test covers the three object experiments. `--deck` covers the 52-card modes, practice and export. `--sweep` checks all 52 positions, guided Ghost Grid, reload persistence and resets.
 
 ## Source guide
 
+- [Vault experiments and creator](frontend/js/vault.js), [prediction models](frontend/js/vault_model.js) and [simulated walkthrough](tests/vault_browser.py)
 - [Webcam and vision engine](frontend/js/vision_engine.js) and [HUD controller](frontend/js/app.js)
 - [ORACLE experiments](frontend/js/oracle.js), [calibration](frontend/js/oracle_model.js) and [learning algorithms](frontend/js/oracle_learning.js)
 - [Learning Lab interface](frontend/js/oracle_lab.js) and [local archive](frontend/js/oracle_archive.js)
