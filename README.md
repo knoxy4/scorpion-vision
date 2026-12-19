@@ -51,11 +51,20 @@ Press **5**, select **8 objects** or **52 cards**, select an experiment and choo
 * **Shuffle** — Keep the same choice through three arrangements. Every object moves between passes. ORACLE averages the evidence for each object across layouts.
 * **Ghost Grid** — Memorize a choice, look back at the center dot, then picture the object on the empty screen. Only blank-screen gaze after a 400 ms settling period counts. No gaze is sampled during memorization.
 
-ORACLE shows its guess immediately. Play again or optionally confirm or correct it. Only confirmed or corrected rounds update accuracy and tune the weights for total dwell time, longest dwell, visits and late attention. Bars show relative evidence. Random top-two guesses average 3.85% for cards and 25% for objects. Skips include rounds with weak signals or no feedback. ORACLE estimates choices from gaze.
+ORACLE shows its guess immediately. Play again or optionally confirm or correct it. Only confirmed or corrected games update live accuracy. Bars show relative evidence. Random top-two guesses average 3.85% for cards and 25% for objects. Skips include rounds with weak signals or no feedback. ORACLE estimates choices from gaze.
 
-Press **Esc** to exit. ORACLE turns off the app microphone and reuses an existing webcam or opens its own. Only a camera opened by ORACLE is released on exit. Gaze samples and calibration stay in memory. Totals and weights persist in this browser under `scorpion.oracle.v1`. Reset clears the selected experiment. The existing MediaPipe loader requires network access for model assets.
+#### Learning Lab
 
-Run `node --test tests/oracle.test.mjs` with Node 22.7+ for scoring tests. Run `python tests/oracle_browser.py` with Playwright and Chromium installed for a simulated-camera smoke test. Add `--deck` to test the full deck.
+1. Choose **52 cards → Learning Lab → Train** and set up the webcam. Follow the outline in **Train all 52** (about 75 seconds) or use **Train 8 weak spots**. Accepted samples immediately update a shared spatial correction map. Clear and retrain this map if your camera or seating changes substantially.
+2. Choose an experiment in **Experiments**. **Guided round** teaches that experiment using an outlined target. **Play and learn** runs an ordinary game. Look at the orange dot between layouts so ORACLE can estimate drift. Deck scoring spreads fixation evidence across nearby cards based on calibration error. Shuffle separates six leading candidates.
+3. Confirm hits and correct misses consistently. **Analyze** shows top-k accuracy, a 10-game trend, location heatmaps, an actual-versus-guessed card matrix and recent results. Guided drills and skips don't count. Selective feedback can bias scores.
+4. **Evolve** compares the deployed model with a frozen snapshot trained on earlier lessons. Each labeled game also updates a separate student using gaze timing, repeat visits, agreement between deals and nearby spatial errors. A candidate must beat the current model on both exact hits and mean reciprocal rank across 12 subsequent scored games to go live. This small-batch rule cannot guarantee improved accuracy. Models are separate per experiment. Shared guided corrections apply to both sides.
+
+**Learn** exports the current game as JSON and offers separate resets for the game and the shared map. Scores, models, the map, up to 500 scored results and 30 comparisons per game use browser local storage under `scorpion.oracle.v1`. The latest 200 labeled deck lessons per game are stored in IndexedDB (`oracle-lessons`). Each includes calibration, deals, prediction, label, quality, fixation summaries and numeric gaze traces. Trace rows contain elapsed milliseconds, both iris positions relative to the eye corners, gaze blendshape estimates, head yaw and pitch, and projected grid position. Ghost Grid only records the blank recall trace. No audio or camera images are archived. Treat exports as personal data. Browser profiles and localhost ports have separate histories.
+
+Press **Esc** to exit. ORACLE turns off the app microphone and reuses an existing webcam or opens its own. Only a camera opened by ORACLE is released on exit. The existing MediaPipe loader requires network access for model assets.
+
+Run `node --test tests/*.test.mjs` with Node 22.7+ for scoring and learning tests. Run `python tests/oracle_browser.py` with Playwright and Chromium installed for a simulated-camera smoke test. Add `--deck` for 52-card games, training and export or `--sweep` for the full map, guided Ghost Grid, persistence and resets.
 
 ## 🧠 Signal Pipeline Architecture
 

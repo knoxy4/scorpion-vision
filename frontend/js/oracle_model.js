@@ -62,11 +62,44 @@ export function calibrate(groups, deck=false) {
       (1-b)*((1-a)*v+a*means[k+1][i]) + b*((1-a)*means[k+5][i]+a*means[k+6][i]));
   }).concat([means[neutral]]) : means;
   const idle = prototypes.length-1;
-  return v => {
-    const d = prototypes.map(m => m.reduce((s,x,i) => s + ((x-v[i])/scale[i])**2, 0));
+  const distances = v => prototypes.map(m => m.reduce((s,x,i) => s + ((x-v[i])/scale[i])**2, 0));
+  function classify(v) {
+    const d = distances(v);
     const best = Math.min(...d);
     return best > 36 || best === d[idle] ? idle : d.indexOf(best);
-  };
+  }
+  if (deck) {
+    classify.reference = means;
+    // Fit a local 2D plane to each calibration cell and project between slots.
+    // The center is included in the fit even though it has no playing card.
+    const points = [...deckSlots,[4,2.5]];
+    const planes = points.map(([x,y],i) => {
+      const col = Math.min(3,Math.floor(x/2)), row = Math.min(1,Math.floor(y/2.5));
+      const k = row*5+col;
+      const u = x/2-col, w = y/2.5-row;
+      return means[k].map((a,j)=>{
+        const b = means[k+1][j], c = means[k+5][j], e = means[k+6][j];
+        return [((1-w)*(b-a)+w*(e-c))/2, ((1-u)*(c-a)+u*(e-b))/2.5, prototypes[i][j]];
+      });
+    });
+    classify.project = (v,offset) => {
+      const vector = offset ? v.map((x,i)=>x-offset[i]) : v;
+      const d = distances(vector);
+      const best = Math.min(...d);
+      if (best>36) return null;
+      const index = d.indexOf(best);
+      let xx=.02, yy=.02, xy=0, rx=0, ry=0;
+      planes[index].forEach(([a,b,c],j)=>{
+        const r = vector[j]-c, weight = 1/scale[j]**2;
+        xx+=weight*a*a; yy+=weight*b*b; xy+=weight*a*b;
+        rx+=weight*a*r; ry+=weight*b*r;
+      });
+      const det = xx*yy-xy*xy;
+      const [x,y] = points[index];
+      return [x+(rx*yy-ry*xy)/det,y+(ry*xx-rx*xy)/det];
+    };
+  }
+  return classify;
 }
 
 // Time-based evidence rather than frame counts. No credit across tracking gaps.

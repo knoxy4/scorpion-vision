@@ -73,7 +73,7 @@ body:has(#oracle[open]) { overflow: hidden; }
   width: 16px; height: 16px; background:  #ff501a; border: 3px solid #fff3dc;
   box-shadow: 0 0 0 10px #ff8c1a22, 0 0 38px #ff8c1a88; border-radius: 100%;
 }
-#oracle svg:not(.o-iris) { width: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+#oracle svg:not(.o-iris,.ol-matrix) { width: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 #oracle .o-tile, #oracle .o-options button, #oracle .o-guess {
   display: flex; align-items: center; flex-direction: column; gap: 1vh;
   font: bold clamp(11px,1.7vmin,18px) monospace; text-transform: uppercase; letter-spacing: .07em;
@@ -105,6 +105,39 @@ body:has(#oracle[open]) { overflow: hidden; }
 #oracle .o-card strong { font-size: .43em; }
 #oracle .o-card i { font-size: .53em; font-style: normal; }
 #oracle .o-guess .o-card { font-size: min(30vw,20vh); margin: 0 auto 10px; }
+#oracle .o-dealt:has(~ .ol-count) { opacity:.34; }
+#oracle .o-dealt.o-focus { opacity:1; outline:4px solid #ff5824; border-radius:4px; box-shadow:0 0 26px #ff5724; }
+#oracle .ol-count { position:absolute; top:49%; left:50%; transform:translateX(-50%); }
+#oracle .ol-note { color:#605f56; font-size:12px; margin-top:4px; }
+#oracle .o-controls [data-action=lab-train] { margin:10px 0 0; width:100%; padding:9px; }
+#oracle .ol { text-align:left; }
+#oracle .ol nav { display:flex; flex-wrap:wrap; border-block:1px solid; }
+#oracle .ol nav button { border:none; text-transform:capitalize; }
+#oracle .ol nav button:last-child { margin-left:auto; }
+#oracle .ol nav [aria-pressed=true], #oracle .ol [data-action=focus] { background:var(--ink); color:var(--paper); }
+#oracle .ol p { margin:12px 0; max-width:70ch; font-size:14px; }
+#oracle .ol p:empty { display:none; }
+#oracle .ol h3 { margin-top:24px; font-size:22px; letter-spacing:-.035em; }
+#oracle .ol-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:22px 0; }
+#oracle .ol-metrics div { border-bottom:1px solid var(--ink); padding-bottom:8px; }
+#oracle .ol-metrics strong { display:block; font-size:32px; font-variant-numeric:tabular-nums; }
+#oracle .ol-metrics small, #oracle .ol>small { color:var(--red); }
+#oracle .ol-map { display:grid; grid-template-columns:repeat(9,1fr); gap:3px; margin:12px 0; }
+#oracle .ol-map span { text-align:center; background:#dfddd2; font:13px/24px monospace; }
+#oracle .ol-map .sampled { background:#205749; color:white; }
+#oracle .ol-training { max-width:490px; }
+#oracle .ol-columns { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+#oracle .ol-matrix { margin-top:8px; width:100%; max-width:360px; }
+#oracle .ol-trend { display:flex; align-items:end; gap:4px; height:96px; border-bottom:1px solid; background:repeating-linear-gradient(#bbb9af 0 1px,transparent 1px 25%); }
+#oracle .ol-trend i { flex:1; max-width:48px; background:var(--red); min-height:2px; }
+#oracle .ol progress { width:100%; accent-color:var(--red); }
+#oracle .ol table { width:100%; margin:16px 0; font:14px monospace; border-collapse:collapse; }
+#oracle .ol :is(td,th) { text-align:left; border-bottom:1px solid var(--line); padding:9px 0; }
+@media(max-width:680px) {
+  #oracle .ol-metrics { grid-template-columns:1fr 1fr; }
+  #oracle .ol-columns { grid-template-columns:1fr; gap:0; }
+  #oracle .ol button { padding:10px 6px; }
+}
 #oracle .o-corrections { grid-template-columns: repeat(13,1fr); }
 #oracle .o-corrections button { font: bold 17px Georgia,serif; padding: 10px 0; margin: 2px; }
 @media(max-width:800px) {

@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
-deck = '--deck' in sys.argv
+sweep = '--sweep' in sys.argv
+deck = '--deck' in sys.argv or sweep
 fake = """
 export class ScorpionVisionEngine {
   async init() {}
@@ -10,7 +11,7 @@ export class ScorpionVisionEngine {
     if (mode !== 'oracle') throw Error('mode');
     const board = document.querySelector('.o-tile,.o-dealt');
     if (window.ghost && board) throw Error('sampled memory board');
-    const pos = document.querySelector('.o-dot') || document.querySelector('[aria-label="King of Diamonds"]')?.parentNode ||
+    const pos = document.querySelector('.o-dot,.o-focus') || document.querySelector('[aria-label="King of Diamonds"]')?.parentNode ||
       [...document.querySelectorAll('.o-tile')].find(el=>el.textContent==='Crown');
     const x=pos?(parseFloat(pos.style.left)-50)/34:window.deck?-400/306:-1;
     const y=pos?(parseFloat(pos.style.top)-50)/31:window.deck?-250/186:-1;
@@ -45,6 +46,46 @@ with sync_playwright() as pw:
     click('calibrate')
     p.locator('[data-action=start]').wait_for(timeout=36000)
     print('calibration',p.locator('#oracle [role=status]').inner_text(),flush=True)
+    if sweep:
+        click('lab-train')
+        click('sweep')
+        p.locator('[data-action=practice]').wait_for(timeout=90000)
+        assert p.locator('.ol-training .sampled').count()==52
+        print('all 52 calibrated',flush=True)
+        click('menu')
+        click('ghost')
+        p.evaluate('window.ghost=true')
+        click('lab-train')
+        click('practice')
+        p.locator('[data-action=practice]').wait_for(timeout=30000)
+        p.reload()
+        p.keyboard.press('5')
+        click('deck')
+        click('ghost')
+        click('lab-train')
+        assert p.locator('.ol-training .sampled').count()==52
+        click('lab-learn')
+        with p.expect_download() as download:
+            click('download')
+        import json
+        archive=json.loads(download.value.path().read_text(encoding='utf-8'))
+        assert archive['stats']['n']==0 and archive['stats']['lab']['practice']==1
+        assert len(archive['trials'])==1
+        assert archive['trials'][0]['passes'][0]['trace'][-1][0]<4600
+        p.on('dialog',lambda dialog:dialog.accept())
+        click('reset')
+        click('lab-train')
+        assert p.locator('.ol-training .sampled').count()==52
+        click('lab-learn')
+        with p.expect_download() as download:
+            click('download')
+        assert json.loads(download.value.path().read_text(encoding='utf-8'))['trials']==[]
+        click('clear-map')
+        assert p.locator('.ol-training .sampled').count()==0
+        assert not errors,errors
+        print('reload, Ghost drill, export, game reset and shared map reset passed')
+        browser.close()
+        sys.exit()
     for mode in ('natural','shuffle','ghost'):
         click(mode)
         p.evaluate('ghost => window.ghost = ghost',mode=='ghost')
@@ -79,6 +120,28 @@ with sync_playwright() as pw:
     assert stats['natural']['hits']==1
     assert stats['shuffle']['n']==1 and stats['shuffle']['hits']==0
     assert stats['ghost']['n']==0 and stats['ghost']['skipped']==1
+    if deck:
+        p.evaluate("window.ghost=false")
+        click('natural')
+        click('lab-train')
+        click('focus')
+        p.locator('[data-action=practice]').wait_for(timeout=17000)
+        assert p.locator('.ol-training .sampled').count()==8
+        click('practice')
+        p.locator('[data-action=practice]').wait_for(timeout=22000)
+        click('lab-analyze')
+        assert p.locator('.ol-matrix rect').count()==2
+        click('lab-evolve')
+        assert p.locator('progress').get_attribute('value')=='0'
+        click('lab-learn')
+        with p.expect_download() as download:
+            click('download')
+        import json
+        archive=json.loads(download.value.path().read_text(encoding='utf-8'))
+        assert len(archive['trials'])==2
+        assert archive['stats']['n']==1 and archive['stats']['lab']['practice']==1
+        assert archive['trials'][0]['passes'][0]['trace']
+        click('menu')
     click('start')
     p.keyboard.press('Escape')
     p.wait_for_timeout(250)
