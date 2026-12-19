@@ -216,13 +216,20 @@ export function createOracle(vision, source) {
       passes.push(pass);
     }
     locked = predict(passes,record().weights);
-    panel(heading('PREDICTION LOCKED','Which did you choose?') +
-      `<p>Tracking stopped. Select your original choice to reveal the guess.</p>
-      <div class="o-options">${shuffle().map(id=>button(id,label(id))).join('')}</div>` +
-      button('skip','I lost my choice · skip'));
+    showGuess();
   }
 
-  function reveal(answer) {
+  function showGuess() {
+    const guess = locked.ranking[0];
+    panel(heading(modes[mode][0],'ORACLE’s guess') +
+      `<div class="o-guess" role="status">${label(guess)}</div>
+       <p>${classify ? button('start','Play again') : ''}${button('menu','Experiments')}</p>
+       <small>Optional feedback</small><br>
+       ${button(guess,'Correct')}${button('other','I chose something else')}
+       <div class="o-options" hidden>${zones.filter(id=>id!==guess).map(id=>button(id,label(id))).join('')}</div>`);
+  }
+
+  function score(answer) {
     const {ranking,features,scores} = locked;
     locked = null;
     const s = record();
@@ -234,7 +241,7 @@ export function createOracle(vision, source) {
     save();
     panel(heading(modes[mode][0],rank===1?'Direct hit':'Your choice ranked '+rank+' of 8') +
       `<div class="o-guess">${label(ranking[0])}</div>
-      <p>You chose ${objects[answer][0]}. Bars show gaze evidence, not probabilities.</p>
+      <p>You chose ${objects[answer][0]}. Bars show relative gaze evidence.</p>
       <div class="o-bars">${ranking.map(id =>
         `<div class="${id===answer?'picked':''}">${objects[id][0]}<i style="width:${percent(scores[id]/scores[ranking[0]])}"></i></div>`
       ).join('')}</div>` + summary() + (classify ? button('start','Play again') : '') + button('menu','Experiments'));
@@ -244,9 +251,15 @@ export function createOracle(vision, source) {
     const action = e.target.closest('button')?.dataset.action;
     if (!action) return;
     if (locked) {
-      if (action==='skip') { record().skipped++; save(); menu(); }
-      else if (zones.includes(Number(action))) reveal(Number(action));
-      return;
+      if (action==='other') {
+        main.querySelector('.o-options').hidden = false;
+        return;
+      }
+      if (zones.includes(Number(action))) return score(Number(action));
+      if (action!=='start' && action!=='menu') return;
+      locked = null;
+      record().skipped++;
+      save();
     }
     if (action in modes) { mode=action; menu(); }
     else if (action==='setup') await setup();
@@ -267,7 +280,7 @@ export function createOracle(vision, source) {
   };
   function interrupt() {
     if (!dialog.open) return;
-    if (locked) { classify = null; return; }
+    if (locked) { classify = null; main.querySelector('[data-action=start]')?.remove(); return; }
     if (!classify && !dialog.classList.contains('observing')) return;
     token++;
     classify = null;

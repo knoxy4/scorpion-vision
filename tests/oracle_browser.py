@@ -45,12 +45,20 @@ with sync_playwright() as pw:
         click('start')
         # Simulated gaze on blank frames is top left. Its object is randomized.
         expected = p.locator('.o-tile').first.text_content() if mode=='ghost' else 'Crown'
-        p.locator('[data-action=skip]').wait_for(timeout=22000)
-        print('locked',mode,flush=True)
-        p.locator('.o-options button').filter(has_text=expected).click(timeout=2500)
+        p.locator('.o-guess').wait_for(timeout=22000)
         assert p.locator('.o-guess').text_content()==expected
+        assert not p.locator('.o-options').is_visible()
+        print('revealed before feedback',mode,flush=True)
+        if mode=='natural':
+            click(6)
+        elif mode=='shuffle':
+            click('other')
+            click(0)
         click('menu')
-    print('stats',p.evaluate("localStorage.getItem('scorpion.oracle.v1')"))
+    stats=p.evaluate("JSON.parse(localStorage.getItem('scorpion.oracle.v1'))")
+    assert stats['natural']['hits']==1
+    assert stats['shuffle']['n']==1 and stats['shuffle']['hits']==0
+    assert stats['ghost']['n']==0 and stats['ghost']['skipped']==1
     click('start')
     p.keyboard.press('Escape')
     p.wait_for_timeout(250)

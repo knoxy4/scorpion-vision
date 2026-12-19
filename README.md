@@ -49,7 +49,7 @@ Press **5**, select an experiment and choose **Set up webcam**. Use a large wind
 * **Shuffle** — Keep the same choice through three arrangements. Every object moves between passes. ORACLE averages the evidence for each object across layouts.
 * **Ghost Grid** — Memorize a choice, look back at the center dot, then picture the object on the empty screen. Only blank-screen gaze after a 400 ms settling period counts. No gaze is sampled during memorization.
 
-ORACLE locks a guess before you identify your choice. It scores total dwell time, longest dwell, visits and late attention. Bars show relative evidence. Each experiment adapts those four weights from feedback and records top-one and top-two hits separately. Random guesses average 12.5% and 25% respectively. Check skips alongside accuracy because low-signal rounds are excluded. This is an experimental gaze game, not a validated decoder of thoughts.
+ORACLE shows its guess immediately. Play again or optionally confirm or correct it. Only confirmed or corrected rounds update accuracy and tune the weights for total dwell time, longest dwell, visits and late attention. Bars show relative evidence. Random guesses average 12.5% for the first pick and 25% for the top two. Skips include rounds with weak signals or no feedback. ORACLE estimates choices from gaze.
 
 Press **Esc** to exit. ORACLE turns off the app microphone and reuses an existing webcam or opens its own. Only a camera opened by ORACLE is released on exit. Gaze samples and calibration stay in memory. Totals and weights persist in this browser under `scorpion.oracle.v1`. Reset clears the selected experiment. The existing MediaPipe loader requires network access for model assets.
 
