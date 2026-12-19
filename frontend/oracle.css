@@ -1,0 +1,98 @@
+[data-mode=oracle] { background: #eeece2; color: #141410; border-radius: 3px; }
+[data-mode=oracle]::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #f64a1d; box-shadow: inset 0 0 0 3px #171811; }
+#oracle {
+  --ink: #191b18;
+  --paper: #eeece2;
+  --red: #c63710;
+  --line: #bbb9af;
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  max-width: none; max-height: none; border: none;
+  background: var(--paper); color: var(--ink); text-align: center;
+  font: 16px/1.4 Arial, sans-serif;
+}
+body:has(#oracle[open]) { overflow: hidden; }
+#oracle main { min-height: 100%; display: grid; place-items: center; }
+#oracle .o-panel { width: min(90vw, 810px); padding: 56px 0 30px; }
+#oracle .o-panel:has(.o-console) { width: min(88vw, 1140px); }
+#oracle small, #oracle .o-caption {
+  font: bold 12px 'Courier New', monospace; letter-spacing: .09em; text-transform: uppercase;
+}
+#oracle h2 { font: 700 clamp(28px,4vw,50px)/1 Arial,sans-serif; letter-spacing: -.055em; margin: 14px 0 24px; }
+#oracle p { color: #515149; margin: 16px auto; line-height: 1.5; font-size: 15px; max-width: 580px; }
+#oracle [role=status] { color: var(--red); }
+#oracle [role=status]:empty { display: none; }
+#oracle button {
+  padding: 12px 16px; margin: 4px; justify-content: center; font: bold 14px Arial, sans-serif;
+  color: inherit; background: transparent; border: 1px solid var(--ink); border-radius: 2px;
+}
+#oracle button:hover { transform: none; background: #dfddd2; color: var(--ink); }
+#oracle button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+#oracle .o-exit { position: absolute; top: 14px; right: 18px; font: bold 12px monospace; border: none; }
+#oracle .o-console {
+  display: grid; grid-template-columns: 44% 1fr; align-items: center;
+  column-gap: 7%; border-block: 2px solid; padding: clamp(18px,4vh,56px) 0;
+}
+#oracle .o-print { color: var(--ink); }
+#oracle .o-print h2 {
+  font: 1000 min(8.55vw,111px)/.96 'Arial Black',Arial,sans-serif;
+  margin: 10px 0; letter-spacing: -.062em; padding-right: .06em;
+}
+#oracle .o-iris { display: block; width: min(100%,49vh); margin: 0 auto 12px; }
+#oracle .o-controls { text-align: left; }
+#oracle .o-controls small { color: var(--red); }
+#oracle .o-modes { margin: 14px 0 22px; border-top: 1px solid var(--ink); }
+#oracle .o-modes button {
+  width: 100%; display: grid; grid-template-columns: 36px 1fr 22px;
+  text-align: left; align-items: center; gap: 6px; margin: 0;
+  padding: clamp(12px,2.3vh,30px) 4px; border: none; border-bottom: 1px solid var(--line);
+}
+#oracle .o-modes em { font: bold 14px monospace; }
+#oracle .o-modes b { font: bold clamp(22px,2vw,30px)/1 Arial,sans-serif; letter-spacing: -.04em; }
+#oracle .o-modes span { grid-column: 2; font: 15px/1.4 Arial,sans-serif; color: #515149; }
+#oracle .o-modes button::after {
+  content: ''; grid-area: 1 / 3; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #79796e;
+}
+#oracle .o-modes [aria-pressed=true]::after { border-color: #f34a16; background: #f34a16; }
+#oracle .o-modes [aria-pressed=true] em { color: var(--red); }
+#oracle .o-actions { display: flex; gap: 12px; }
+#oracle .o-actions button { margin: 0; }
+#oracle .o-actions button:first-child, #oracle [data-action=calibrate], #oracle [data-action=start] {
+  flex: 1; justify-content: space-between; color: var(--paper); background: var(--ink); padding: 14px 18px; font-size: 16px;
+}
+#oracle .o-actions button:first-child::after { content: '→'; font-size: 22px; line-height: 16px; color: #ff5824; }
+#oracle .o-actions button:first-child:hover, #oracle [data-action=calibrate]:hover { background: #353731; }
+#oracle .mono { font: bold 13px/1.4 monospace; margin-bottom: 6px; }
+#oracle footer { font-size: 12px; color: #5a5b55; }
+#oracle [data-action=reset] { padding: 3px; border: none; text-decoration: underline; font-size: 12px; }
+#oracle video { width: min(96%,440px); max-height: 38vh; transform: scaleX(-1); border-radius: 3px; }
+#oracle.observing { background: #111311; color: #ecebe1; cursor: none; overflow: hidden; }
+#oracle .o-options { display: grid; }
+#oracle .o-step { position: absolute; top: 4%; text-transform: uppercase; }
+#oracle .o-tile, #oracle .o-dot { position: absolute; transform: translate(-50%,-50%); }
+#oracle .o-dot {
+  width: 16px; height: 16px; background:  #ff501a; border: 3px solid #fff3dc;
+  box-shadow: 0 0 0 10px #ff8c1a22, 0 0 38px #ff8c1a88; border-radius: 100%;
+}
+#oracle svg:not(.o-iris) { width: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+#oracle .o-tile, #oracle .o-options button, #oracle .o-guess {
+  display: flex; align-items: center; flex-direction: column; gap: 1vh;
+  font: bold clamp(11px,1.7vmin,18px) monospace; text-transform: uppercase; letter-spacing: .07em;
+}
+#oracle .o-tile { width: min(23vw, 26vh); height: 23vh; border: 1px solid #42453e; border-radius: 2px; background: #1a1c19; justify-content: center; }
+#oracle .o-tile svg, #oracle .o-guess svg { width: 11vmin; color: currentColor; }
+#oracle .o-options { grid-template-columns: repeat(4,1fr); margin: 20px 0; }
+#oracle .o-options button { padding: 18px 4px; }
+#oracle .o-bars { max-width: 480px; text-align: left; margin: auto; font: 13px/1.8 monospace; }
+#oracle .o-bars div { display: grid; grid-template-columns: 100px 1fr; align-items: center; color: #595b51; }
+#oracle .o-bars i { height: 5px; background: currentColor; border-radius: 6px; }
+#oracle .o-bars .picked { color: var(--red); }
+
+#oracle .o-guess { color: var(--red); }
+@media(max-width:800px) {
+  #oracle .o-console { display: block; }
+  #oracle .o-print { display: grid; grid-template-columns: 1fr 26%; text-align: left; margin-bottom: 24px; }
+  #oracle .o-print h2 { font-size: 13vw; }
+  #oracle .o-iris { grid-area: 1/2/4/3; }
+  #oracle .o-caption { display: none; }
+  #oracle .o-options { grid-template-columns: 1fr 1fr; }
+}

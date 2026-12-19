@@ -74,7 +74,7 @@ export class ScorpionVisionEngine {
    * Analyze a single frame and return landmarks, FACS blendshapes, 3D head Euler angles & skin RGB.
    * @param {HTMLVideoElement} video
    * @param {number} tsMs
-   * @param {'voight'|'eulerian'|'pose'|'terminator'} mode
+   * @param {'voight'|'eulerian'|'pose'|'terminator'|'oracle'} mode
    */
   analyzeFrame(video, tsMs, mode) {
     const out = {
@@ -96,10 +96,10 @@ export class ScorpionVisionEngine {
 
     if (!this.ready || video.readyState < 2) return out;
 
-    if (this.faceLandmarker && (mode === 'voight' || mode === 'pose')) {
+    if (this.faceLandmarker && (mode === 'voight' || mode === 'pose' || mode === 'oracle')) {
       const fRes = this.faceLandmarker.detectForVideo(video, tsMs);
       out.face = fRes;
-      if (fRes?.faceLandmarks?.length) {
+      if (mode !== 'oracle' && fRes?.faceLandmarks?.length) {
         const lm = fRes.faceLandmarks[0];
         const sampled = this._sampleSkinRgb(video, lm);
         out.skinRgb = sampled.rgb;

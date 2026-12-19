@@ -16,10 +16,12 @@ import {
 } from './hud_renderer.js';
 import { store } from './store.js';
 import { ScorpionVisionEngine } from './vision_engine.js';
+import { createOracle } from './oracle.js';
 
 const $ = (id) => document.getElementById(id);
 
 const vision = new ScorpionVisionEngine();
+const oracle = createOracle(vision, $('srcVideo'));
 const audio = new AudioStressAnalyzer();
 
 let telemetryWs = null;
@@ -238,7 +240,7 @@ function startLoop() {
 
   const tick = (now) => {
     rafId = requestAnimationFrame(tick);
-    if (video.readyState < 2) return;
+    if (oracle.open || video.readyState < 2) return;
 
     const dt = lastFrameTs ? now - lastFrameTs : 33;
     lastFrameTs = now;
@@ -432,6 +434,11 @@ function renderTelemetryUi(st) {
 
 // === MODE SWITCHER & CONTROLS ===
 async function switchMode(mode) {
+  if (mode === 'oracle') {
+    if (audio.active) await toggleMic();
+    oracle.show();
+    return;
+  }
   document.querySelectorAll('#modePills .pill').forEach((p) => p.classList.toggle('active', p.dataset.mode === mode));
   store.set({ mode });
   const isEul = mode === 'eulerian';
@@ -561,11 +568,13 @@ $('btnExportReport').addEventListener('click', async () => {
 
 // Operator keyboard hotkeys (ignored when typing inside text inputs)
 window.addEventListener('keydown', (e) => {
+  if (oracle.open) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
   if (e.key === '1') switchMode('voight');
   else if (e.key === '2') switchMode('eulerian');
   else if (e.key === '3') switchMode('pose');
   else if (e.key === '4') switchMode('terminator');
+  else if (e.key === '5') switchMode('oracle');
   else if (e.key.toLowerCase() === 'c') triggerCalibrate();
   else if (e.key.toLowerCase() === 'm') toggleMic();
   else if (e.key.toLowerCase() === 'q') { e.preventDefault(); $('questionInput').focus(); }

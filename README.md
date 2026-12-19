@@ -17,7 +17,7 @@
 
 ---
 
-## 🔥 Four Real-Time Computer Vision Modes
+## Five Real-Time Computer Vision Modes
 
 ### 1. 👁️ Voight-Kampff Mode (Live Webcam or Dropped MP4/WebM)
 * **478 3D Facial Landmarks + 52 Live FACS Blendshapes + 4×4 3D Head-Pose Matrix** (`Yaw / Pitch / Roll` degrees) running on your browser GPU (`MediaPipe FaceLandmarker`).
@@ -40,6 +40,20 @@
 * Live GPU **`EfficientDet-Lite0`** object detection bounding reticles with real-time class &amp; confidence readouts.
 
 ---
+
+### 5. ORACLE · Webcam gaze experiments
+
+Press **5**, select an experiment and choose **Set up webcam**. Use a large window, even lighting and a steady head. Follow the dot through nine calibration points and eight separate checks. A score of at least 5/8 lets you proceed. This checks screen location only. It does not measure choice prediction accuracy.
+
+* **Natural choice** — Browse eight objects for six seconds and privately choose one.
+* **Shuffle** — Keep the same choice through three arrangements. Every object moves between passes. ORACLE averages the evidence for each object across layouts.
+* **Ghost Grid** — Memorize a choice, look back at the center dot, then picture the object on the empty screen. Only blank-screen gaze after a 400 ms settling period counts. No gaze is sampled during memorization.
+
+ORACLE locks a guess before you identify your choice. It scores total dwell time, longest dwell, visits and late attention. Bars show relative evidence. Each experiment adapts those four weights from feedback and records top-one and top-two hits separately. Random guesses average 12.5% and 25% respectively. Check skips alongside accuracy because low-signal rounds are excluded. This is an experimental gaze game, not a validated decoder of thoughts.
+
+Press **Esc** to exit. ORACLE turns off the app microphone and reuses an existing webcam or opens its own. Only a camera opened by ORACLE is released on exit. Gaze samples and calibration stay in memory. Totals and weights persist in this browser under `scorpion.oracle.v1`. Reset clears the selected experiment. The existing MediaPipe loader requires network access for model assets.
+
+Run `node --test tests/oracle.test.mjs` with Node 22.7+ for scoring tests. Run `python tests/oracle_browser.py` with Playwright and Chromium installed for a simulated-camera smoke test.
 
 ## 🧠 Signal Pipeline Architecture
 
@@ -78,6 +92,7 @@ Open **http://127.0.0.1:8765** in Chrome or Edge — click **`▶ Start Webcam`*
 | Key | Action |
 | :--- | :--- |
 | `1` – `4` | Switch Mode (`Voight-Kampff` / `Eulerian Split` / `Kinesic Pose` / `Terminator HUD`) |
+| `5` | Open ORACLE gaze experiments |
 | `C` | Start 15-second personal resting baseline calibration |
 | `M` | Toggle live microphone voice stress &amp; answer-onset latency |
 | `Q` | Focus Question Marker (`Enter` stamps vertical line on live polygraph + logs to SQLite) |

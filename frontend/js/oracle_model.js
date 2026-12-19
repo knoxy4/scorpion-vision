@@ -1,0 +1,105 @@
+// Nine screen zones, with the center (8) reserved for neutral gaze.
+export const zones = [0,1,2,3,4,5,6,7];
+export const center = 8;
+
+export function shuffle(previous) {
+  let order;
+  do {
+    order = [...zones];
+    for (let i = 7; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+  } while (previous && order.some((id, i) => id === previous[i]));
+  return order;
+}
+
+export function eyeVector(a, width, height) {
+  const p = a.face?.faceLandmarks?.[0];
+  if (!p?.[477] || a.blinkActive || a.blendshapes.eyeBlinkLeft > .55 ||
+      a.blendshapes.eyeBlinkRight > .55 || Math.abs(a.headYaw) > 32) return null;
+  const v = [];
+  // Project each iris onto axes defined by its own eye corners, correcting roll.
+  for (const [left, right, iris] of [[33,133,468], [362,263,473]]) {
+    const dx = (p[right].x - p[left].x) * width;
+    const dy = (p[right].y - p[left].y) * height;
+    const x = (p[iris].x - p[left].x) * width;
+    const y = (p[iris].y - p[left].y) * height;
+    const d = dx*dx + dy*dy;
+    if (d < 16**2) return null;
+    v.push((x*dx + y*dy)/d, (y*dx - x*dy)/d);
+  }
+  v.push(a.gazeX, a.gazeY, a.headYaw, a.headPitch);
+  return v.every(Number.isFinite) ? v : null;
+}
+
+const median = values => values.slice().sort((a,b) => a-b)[Math.floor(values.length/2)];
+export const typical = rows => rows[0].map((_,i) => median(rows.map(row => row[i])));
+
+// Robust nearest prototype. Downweight channels with high within-target jitter,
+// and limit the influence of head angle so a small posture change isn't a vote.
+export function calibrate(groups) {
+  const means = groups.map(typical);
+  const floors = [.018,.012,.018,.012,.05,.05,2,2];
+  const scale = floors.map((floor,i) => {
+    const jitter = median(groups.flatMap((rows,j) => rows.map(v => Math.abs(v[i]-means[j][i]))));
+    const spread = median(means.map(v => Math.abs(v[i]-means[center][i])));
+    return Math.max(floor, jitter*3, spread) * (i >= 6 ? 2 : 1);
+  });
+  return v => {
+    const d = means.map(m => m.reduce((s,x,i) => s + ((x-v[i])/scale[i])**2, 0));
+    const best = Math.min(...d);
+    return best > 36 || best === d[center] ? center : d.indexOf(best);
+  };
+}
+
+// Time-based evidence rather than frame counts. No credit across tracking gaps.
+// Each row is indexed by object identity, independent of its current location.
+export function evidence(samples, order, duration) {
+  const runs = [];
+  let tracked = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const [t,z] = samples[i];
+    const [prev,prevZ] = samples[i-1];
+    if (z == null || prevZ == null || t-prev > 150) continue;
+    tracked += t-prev;
+    if (z === center || z !== prevZ) continue;
+    const last = runs.at(-1);
+    if (last?.z === z && last.end === prev) last.end = t;
+    else runs.push({z, start:prev, end:t});
+  }
+  if (tracked < duration*.55) return null;
+  const rows = zones.map(() => [0,0,0,0]);
+  let dwell = 0;
+  for (const {z,start,end} of runs) {
+    const ms = end-start;
+    if (ms < 100) continue;
+    const f = rows[order[z]];
+    dwell += ms;
+    f[0] += ms;
+    f[1] = Math.max(f[1],ms);
+    f[2] += 1;
+    f[3] += ms * ((start+end)/(2*duration))**3;
+  }
+  if (dwell < 300) return null;
+  const totals = rows[0].map((_,j) => rows.reduce((s,r) => s+r[j],0));
+  return rows.map(row => row.map((x,j) => x / (totals[j] || 1)));
+}
+
+export const initialWeights = () => [.4,.2,.15,.25];
+
+export function predict(passes, weights) {
+  const features = zones.map(id => weights.map((_,j) =>
+    passes.reduce((sum,p) => sum+p[id][j],0)/passes.length));
+  const scores = features.map(row => row.reduce((s,x,i) => s+x*weights[i],0));
+  const ranking = shuffle().sort((a,b) => scores[b]-scores[a]);
+  return {ranking, scores, features};
+}
+
+// Reward evidence channels that ranked the confirmed choice highly. Blend
+// back toward the prior so a few unusual games cannot dominate future trials.
+export function learn(weights, features, answer) {
+  const next = weights.map((w,i) => w * Math.exp(.35 * features[answer][i]));
+  const total = next.reduce((a,b) => a+b);
+  return next.map((w,i) => .97*w/total + .03*initialWeights()[i]);
+}

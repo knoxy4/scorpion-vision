@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/oracle.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -25,6 +26,7 @@
         <button class="pill" data-mode="eulerian">2 · Eulerian Split</button>
         <button class="pill" data-mode="pose">3 · Kinesic Pose</button>
         <button class="pill" data-mode="terminator">4 · Terminator HUD</button>
+        <button class="pill" data-mode="oracle">5 · ORACLE</button>
       </div>
 
       <div class="top-actions">
@@ -249,6 +251,11 @@
     </section>
   </div>
 
+  <dialog id="oracle" aria-label="ORACLE gaze experiments">
+    <video autoplay muted playsinline hidden></video>
+    <main></main>
+    <button class="o-exit">Close · Esc</button>
+  </dialog>
   <script type="module" src="/js/app.js"></script>
 </body>
 </html>
